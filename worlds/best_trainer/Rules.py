@@ -4,7 +4,8 @@ from .Locations import location_table, event_locs, is_location_valid
 from .Types import RegionData, CupLevel, CheckCategory
 from BaseClasses import Location, Entrance, Region
 from typing import TYPE_CHECKING, List, Callable, Union, Dict
-from .Options import Goal, DraftTypes, LockDraftPower
+from rule_builder.rules import Rule, Has, HasAll, HasAny
+from .Options import Goal, DraftTypes, LockDraftPower, RegionsAvailables
 
 if TYPE_CHECKING:
     from . import BestTrainerWorld
@@ -41,7 +42,18 @@ cup_regions = {
 
     "Region Cup Johto": RegionData(CupLevel.REGION, 9, "Region Cup Unlock : Johto", {"Subregion Cup East Johto Trophy", "Subregion Cup South Johto Trophy", "Subregion Cup North Johto Trophy"}),
     "Region Cup Kanto": RegionData(CupLevel.REGION, 9, "Region Cup Unlock : Kanto", {"Subregion Cup West Kanto Trophy", "Subregion Cup East Kanto Trophy"}),
-    "Indigo League": RegionData(CupLevel.WORLD, 15, "World Cup Unlock : Indigo League", {"Region Cup Johto Trophy", "Region Cup Kanto Trophy"}),
+    "Indigo League": RegionData(CupLevel.WORLD, 15, "World Cup Unlock : Indigo League", {"Region Cup Johto Trophy", "Region Cup Kanto Trophy",  "Battle Tower Floor 10 Trophy"}),
+
+    "Battle Tower Floor 1": RegionData(CupLevel.TOWER_1, 1, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 2": RegionData(CupLevel.TOWER_2, 2, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 3": RegionData(CupLevel.TOWER_3, 3, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 4": RegionData(CupLevel.TOWER_4, 4, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 5": RegionData(CupLevel.TOWER_5, 5, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 6": RegionData(CupLevel.TOWER_6, 6, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 7": RegionData(CupLevel.TOWER_7, 7, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 8": RegionData(CupLevel.TOWER_8, 8, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 9": RegionData(CupLevel.TOWER_9, 9, "Battle Tower Floor Unlock", {}),
+    "Battle Tower Floor 10": RegionData(CupLevel.TOWER_10, 10, "Battle Tower Floor Unlock", {}),
     }
 
 draft_logic = {
@@ -52,6 +64,16 @@ draft_logic = {
     CupLevel.SUBREGION: [3, 10],
     CupLevel.REGION: [5, 15],
     CupLevel.WORLD: [6, 18],
+    CupLevel.TOWER_1: [0, 0],
+    CupLevel.TOWER_2: [1, 3],
+    CupLevel.TOWER_3: [2, 5],
+    CupLevel.TOWER_4: [2, 7],
+    CupLevel.TOWER_5: [3, 9],
+    CupLevel.TOWER_6: [3, 11],
+    CupLevel.TOWER_7: [4, 12],
+    CupLevel.TOWER_8: [4, 13],
+    CupLevel.TOWER_9: [5, 14],
+    CupLevel.TOWER_10: [5, 15],
     }
 
 
@@ -76,7 +98,10 @@ def trainers_available(state: CollectionState, world: "BestTrainerWorld", count:
     res: int = 0
     for region_name, data in cup_regions.items():
         if region_is_reachable(state, world, data):
-            res += data.battle_number
+            if data.level in [CupLevel.TOWER_1, CupLevel.TOWER_2, CupLevel.TOWER_3, CupLevel.TOWER_4, CupLevel.TOWER_5, CupLevel.TOWER_6, CupLevel.TOWER_7, CupLevel.TOWER_8, CupLevel.TOWER_9, CupLevel.TOWER_10]:
+                res += world.options.BattleTowerTrainersPerFloor.value
+            else:
+                res += data.battle_number
 
     return res >= count
 
@@ -98,7 +123,10 @@ def region_is_reachable(state: CollectionState, world: "BestTrainerWorld", regio
         return True
     
     required_key = region.key_name
-    if required_key != "" and not state.has(required_key, world.player):
+    if region.level in [CupLevel.TOWER_1, CupLevel.TOWER_2, CupLevel.TOWER_3, CupLevel.TOWER_4, CupLevel.TOWER_5, CupLevel.TOWER_6, CupLevel.TOWER_7, CupLevel.TOWER_8, CupLevel.TOWER_9, CupLevel.TOWER_10]:
+        if not state.has("Battle Tower Floor Unlock", world.player, region.battle_number):
+            return False
+    elif required_key != "" and not state.has(required_key, world.player):
         return False
     
     if not draft_pool_power(state, world, region.level):
@@ -222,10 +250,19 @@ def set_rules(world: "BestTrainerWorld"):
                     loc,
                     lambda state: cups_available_per_tier(state, world, CupLevel.REGION, 1)
                 )
+                
+    # Goal Condition
+    world.trophies_cond = []
+    if RegionsAvailables.JOHTO in world.options.RegionsAvailables:
+        world.trophies_cond.append("Region Cup Johto Trophy")
+    if RegionsAvailables.KANTO in world.options.RegionsAvailables:
+        world.trophies_cond.append("Region Cup Kanto Trophy")
+    if RegionsAvailables.BATTLE_TOWER in world.options.RegionsAvailables:
+        world.trophies_cond.append("Battle Tower Floor 10 Trophy")
+    if world.options.IncludeIndigoLeague == 1:
+        world.trophies_cond = ["Indigo League Trophy"]
 
-
-
-    if world.options.Goal == Goal.option_indigo_league:
-        world.multiworld.completion_condition[world.player] = lambda state: state.has("Indigo League Trophy", world.player)
-    elif world.options.Goal == Goal.option_region:
-        world.multiworld.completion_condition[world.player] = lambda state: state.has("Region Cup Johto Trophy", world.player) or state.has("Region Cup Kanto Trophy", world.player)
+    if world.options.Goal == Goal.option_every_regions:
+        world.set_completion_rule(HasAll(*world.trophies_cond))
+    else:
+        world.set_completion_rule(HasAny(*world.trophies_cond))   

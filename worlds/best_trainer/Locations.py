@@ -1,7 +1,7 @@
 from BaseClasses import Region, Location, ItemClassification
 from .Types import LocData, CupLevel, CheckCategory, BestTrainerLocation, BestTrainerItem
 from typing import Dict, List, TYPE_CHECKING
-from .Options import BestTrainerOptions
+from .Options import BestTrainerOptions, RegionsAvailables
 
 
 if TYPE_CHECKING:
@@ -34,9 +34,13 @@ def gen_location_list(world: "BestTrainerWorld") -> List[Dict[str, LocData]]:
 def is_location_valid(world: "BestTrainerWorld", location: str) -> bool:
 
     data = location_table.get(location) or event_locs.get(location)
-    if world.options.RegionsAvailables.value == 1 and data.category & CheckCategory.KANTO:
+    if data.category & CheckCategory.KANTO and not RegionsAvailables.KANTO in world.options.RegionsAvailables:
         return False
-    if world.options.RegionsAvailables.value == 2 and data.category & CheckCategory.JOHTO:
+    if data.category & CheckCategory.JOHTO and not RegionsAvailables.JOHTO in world.options.RegionsAvailables:
+        return False
+    if data.category & CheckCategory.BATTLE_TOWER and not RegionsAvailables.BATTLE_TOWER in world.options.RegionsAvailables:
+        return False
+    if data.category & CheckCategory.INDIGO_LEAGUE and world.options.IncludeIndigoLeague.value == 0:
         return False
 
     if world.options.TrainerRoundSanity.value == 0 and data.category & CheckCategory.TRAINERSANITY:
@@ -45,6 +49,9 @@ def is_location_valid(world: "BestTrainerWorld", location: str) -> bool:
     if world.options.AddAchievements.value == 0 and data.category & CheckCategory.ACHIEVEMENT:
         return False
 
+    # Battle Tower Trainersanity
+    if data.category & CheckCategory.BATTLE_TOWER and data.category & CheckCategory.TRAINERSANITY and (data.id % 10 > world.options.BattleTowerTrainersPerFloor.value or world.options.BattleTowerTrainersPerFloor.value < 10 and data.id % 10 == 0):
+        return False
 
     return True
 
@@ -79,11 +86,7 @@ def create_event(name: str, item_name: str, region: Region, world: "BestTrainerW
 
 
 best_trainer_locations = {
-    # "Pokedex": LocData(2000300000, CheckCategory.BASE, "Home", ""),
-    # "Pokegear": LocData(2000300001, CheckCategory.BASE, "Home", ""),
-    # "Badge Case": LocData(2000300002, CheckCategory.BASE, "Home", ""),
     "Gift from Mom": LocData(2000300003, CheckCategory.BASE, "Home", ""),
-    # "Running Shoes": LocData(2000300004, CheckCategory.BASE, "Home", ""),
 
 
     # Johto Local Cups
@@ -165,14 +168,14 @@ best_trainer_locations = {
 
     
     # Indigo League World Cup
-    "Indigo League : Reach Top 64": LocData(2000301055, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Reach Top 32": LocData(2000301056, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Reach Top 16": LocData(2000301057, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Reach Top 8": LocData(2000301058, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Reach Top 4": LocData(2000301059, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Reach Finals": LocData(2000301060, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win Finals": LocData(2000301061, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League completion": LocData(2000301062, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Reach Top 64": LocData(2000301055, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Reach Top 32": LocData(2000301056, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Reach Top 16": LocData(2000301057, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Reach Top 8": LocData(2000301058, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Reach Top 4": LocData(2000301059, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Reach Finals": LocData(2000301060, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win Finals": LocData(2000301061, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League completion": LocData(2000301062, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
 
     
 
@@ -244,6 +247,67 @@ best_trainer_locations = {
     "Region Cup Kanto : Reach Finals": LocData(2000301110, CheckCategory.KANTO, "Region Cup Kanto", "Region Cup Unlock : Kanto"),
     "Region Cup Kanto : Win Finals": LocData(2000301111, CheckCategory.KANTO, "Region Cup Kanto", "Region Cup Unlock : Kanto"),
     "Region Cup Kanto completion": LocData(2000301112, CheckCategory.KANTO, "Region Cup Kanto", "Region Cup Unlock : Kanto"),
+
+    # Battle Tower
+    "Battle Tower Floor 1 : 25% Complete": LocData(2000301201, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 1"),
+    "Battle Tower Floor 1 : 50% Complete": LocData(2000301202, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 1"),
+    "Battle Tower Floor 1 : 75% Complete": LocData(2000301203, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 1"),
+    "Battle Tower Floor 1 : 100% Complete": LocData(2000301204, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 1"),
+    "Battle Tower Floor 1 cleared": LocData(2000301205, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 1"),
+    
+    "Battle Tower Floor 2 : 25% Complete": LocData(2000301206, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 2"),
+    "Battle Tower Floor 2 : 50% Complete": LocData(2000301207, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 2"),
+    "Battle Tower Floor 2 : 75% Complete": LocData(2000301208, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 2"),
+    "Battle Tower Floor 2 : 100% Complete": LocData(2000301209, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 2"),
+    "Battle Tower Floor 2 cleared": LocData(2000301210, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 2"),
+    
+    "Battle Tower Floor 3 : 25% Complete": LocData(2000301211, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 3"),
+    "Battle Tower Floor 3 : 50% Complete": LocData(2000301212, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 3"),
+    "Battle Tower Floor 3 : 75% Complete": LocData(2000301213, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 3"),
+    "Battle Tower Floor 3 : 100% Complete": LocData(2000301214, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 3"),
+    "Battle Tower Floor 3 cleared": LocData(2000301215, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 3"),
+    
+    "Battle Tower Floor 4 : 25% Complete": LocData(2000301216, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 4"),
+    "Battle Tower Floor 4 : 50% Complete": LocData(2000301217, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 4"),
+    "Battle Tower Floor 4 : 75% Complete": LocData(2000301218, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 4"),
+    "Battle Tower Floor 4 : 100% Complete": LocData(2000301219, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 4"),
+    "Battle Tower Floor 4 cleared": LocData(2000301220, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 4"),
+    
+    "Battle Tower Floor 5 : 25% Complete": LocData(2000301221, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 5"),
+    "Battle Tower Floor 5 : 50% Complete": LocData(2000301222, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 5"),
+    "Battle Tower Floor 5 : 75% Complete": LocData(2000301223, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 5"),
+    "Battle Tower Floor 5 : 100% Complete": LocData(2000301224, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 5"),
+    "Battle Tower Floor 5 cleared": LocData(2000301225, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 5"),
+    
+    "Battle Tower Floor 6 : 25% Complete": LocData(2000301226, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 6"),
+    "Battle Tower Floor 6 : 50% Complete": LocData(2000301227, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 6"),
+    "Battle Tower Floor 6 : 75% Complete": LocData(2000301228, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 6"),
+    "Battle Tower Floor 6 : 100% Complete": LocData(2000301229, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 6"),
+    "Battle Tower Floor 6 cleared": LocData(2000301230, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 6"),
+    
+    "Battle Tower Floor 7 : 25% Complete": LocData(2000301231, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 7"),
+    "Battle Tower Floor 7 : 50% Complete": LocData(2000301232, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 7"),
+    "Battle Tower Floor 7 : 75% Complete": LocData(2000301233, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 7"),
+    "Battle Tower Floor 7 : 100% Complete": LocData(2000301234, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 7"),
+    "Battle Tower Floor 7 cleared": LocData(2000301235, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 7"),
+    
+    "Battle Tower Floor 8 : 25% Complete": LocData(2000301236, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 8"),
+    "Battle Tower Floor 8 : 50% Complete": LocData(2000301237, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 8"),
+    "Battle Tower Floor 8 : 75% Complete": LocData(2000301238, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 8"),
+    "Battle Tower Floor 8 : 100% Complete": LocData(2000301239, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 8"),
+    "Battle Tower Floor 8 cleared": LocData(2000301240, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 8"),
+    
+    "Battle Tower Floor 9 : 25% Complete": LocData(2000301241, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 9"),
+    "Battle Tower Floor 9 : 50% Complete": LocData(2000301242, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 9"),
+    "Battle Tower Floor 9 : 75% Complete": LocData(2000301243, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 9"),
+    "Battle Tower Floor 9 : 100% Complete": LocData(2000301244, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 9"),
+    "Battle Tower Floor 9 cleared": LocData(2000301245, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 9"),
+    
+    "Battle Tower Floor 10 : 25% Complete": LocData(2000301246, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 10"),
+    "Battle Tower Floor 10 : 50% Complete": LocData(2000301247, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 10"),
+    "Battle Tower Floor 10 : 75% Complete": LocData(2000301248, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 10"),
+    "Battle Tower Floor 10 : 100% Complete": LocData(2000301249, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 10"),
+    "Battle Tower Floor 10 cleared": LocData(2000301250, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 10"),
     
 }
 
@@ -342,21 +406,21 @@ trainersanity_locations = {
     "Region Cup Johto : Win 9 matchs": LocData(2000401068, CheckCategory.JOHTO + CheckCategory.TRAINERSANITY, "Region Cup Johto", "Region Cup Unlock : Johto"),
     
     # Indigo League World Cup
-    "Indigo League : Win 1 match": LocData(2000401069, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 2 matchs": LocData(2000401070, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 3 matchs": LocData(2000401071, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 4 matchs": LocData(2000401072, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 5 matchs": LocData(2000401073, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 6 matchs": LocData(2000401074, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 7 matchs": LocData(2000401075, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 8 matchs": LocData(2000401076, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 9 matchs": LocData(2000401077, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 10 matchs": LocData(2000401078, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 11 matchs": LocData(2000401079, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 12 matchs": LocData(2000401080, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 13 matchs": LocData(2000401081, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 14 matchs": LocData(2000401082, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Indigo League : Win 15 matchs": LocData(2000401083, CheckCategory.JOHTO + CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 1 match": LocData(2000401069, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 2 matchs": LocData(2000401070, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 3 matchs": LocData(2000401071, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 4 matchs": LocData(2000401072, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 5 matchs": LocData(2000401073, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 6 matchs": LocData(2000401074, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 7 matchs": LocData(2000401075, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 8 matchs": LocData(2000401076, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 9 matchs": LocData(2000401077, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 10 matchs": LocData(2000401078, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 11 matchs": LocData(2000401079, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 12 matchs": LocData(2000401080, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 13 matchs": LocData(2000401081, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 14 matchs": LocData(2000401082, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League : Win 15 matchs": LocData(2000401083, CheckCategory.INDIGO_LEAGUE + CheckCategory.TRAINERSANITY, "Indigo League", "World Cup Unlock : Indigo League"),
 
     
 
@@ -439,7 +503,121 @@ trainersanity_locations = {
     "Region Cup Kanto : Win 7 matchs": LocData(2000401142, CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Region Cup Kanto", "Region Cup Unlock : Kanto"),
     "Region Cup Kanto : Win 8 matchs": LocData(2000401143, CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Region Cup Kanto", "Region Cup Unlock : Kanto"),
     "Region Cup Kanto : Win 9 matchs": LocData(2000401144, CheckCategory.KANTO + CheckCategory.TRAINERSANITY, "Region Cup Kanto", "Region Cup Unlock : Kanto"),
+
+
     
+    # Battle Tower
+    "Battle Tower Tier 1 : Win 1 match": LocData(2000401201, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 2 matchs": LocData(2000401202, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 3 matchs": LocData(2000401203, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 4 matchs": LocData(2000401204, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 5 matchs": LocData(2000401205, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 6 matchs": LocData(2000401206, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 7 matchs": LocData(2000401207, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 8 matchs": LocData(2000401208, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 9 matchs": LocData(2000401209, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+    "Battle Tower Tier 1 : Win 10 matchs": LocData(2000401210, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 1"),
+
+    
+    "Battle Tower Tier 2 : Win 1 match": LocData(2000401211, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 2 matchs": LocData(2000401212, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 3 matchs": LocData(2000401213, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 4 matchs": LocData(2000401214, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 5 matchs": LocData(2000401215, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 6 matchs": LocData(2000401216, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 7 matchs": LocData(2000401217, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 8 matchs": LocData(2000401218, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 9 matchs": LocData(2000401219, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+    "Battle Tower Tier 2 : Win 10 matchs": LocData(2000401220, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 2"),
+
+    
+    "Battle Tower Tier 3 : Win 1 match": LocData(2000401221, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 2 matchs": LocData(2000401222, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 3 matchs": LocData(2000401223, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 4 matchs": LocData(2000401224, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 5 matchs": LocData(2000401225, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 6 matchs": LocData(2000401226, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 7 matchs": LocData(2000401227, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 8 matchs": LocData(2000401228, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 9 matchs": LocData(2000401229, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    "Battle Tower Tier 3 : Win 10 matchs": LocData(2000401230, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 3"),
+    
+    "Battle Tower Tier 4 : Win 1 match": LocData(2000401231, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 2 matchs": LocData(2000401232, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 3 matchs": LocData(2000401233, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 4 matchs": LocData(2000401234, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 5 matchs": LocData(2000401235, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 6 matchs": LocData(2000401236, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 7 matchs": LocData(2000401237, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 8 matchs": LocData(2000401238, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 9 matchs": LocData(2000401239, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    "Battle Tower Tier 4 : Win 10 matchs": LocData(2000401240, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 4"),
+    
+    "Battle Tower Tier 5 : Win 1 match": LocData(2000401241, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 2 matchs": LocData(2000401242, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 3 matchs": LocData(2000401243, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 4 matchs": LocData(2000401244, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 5 matchs": LocData(2000401245, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 6 matchs": LocData(2000401246, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 7 matchs": LocData(2000401247, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 8 matchs": LocData(2000401248, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 9 matchs": LocData(2000401249, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    "Battle Tower Tier 5 : Win 10 matchs": LocData(2000401250, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 5"),
+    
+    "Battle Tower Tier 6 : Win 1 match": LocData(2000401251, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 2 matchs": LocData(2000401252, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 3 matchs": LocData(2000401253, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 4 matchs": LocData(2000401254, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 5 matchs": LocData(2000401255, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 6 matchs": LocData(2000401256, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 7 matchs": LocData(2000401257, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 8 matchs": LocData(2000401258, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 9 matchs": LocData(2000401259, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    "Battle Tower Tier 6 : Win 10 matchs": LocData(2000401260, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 6"),
+    
+    "Battle Tower Tier 7 : Win 1 match": LocData(2000401261, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 2 matchs": LocData(2000401262, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 3 matchs": LocData(2000401263, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 4 matchs": LocData(2000401264, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 5 matchs": LocData(2000401265, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 6 matchs": LocData(2000401266, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 7 matchs": LocData(2000401267, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 8 matchs": LocData(2000401268, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 9 matchs": LocData(2000401269, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    "Battle Tower Tier 7 : Win 10 matchs": LocData(2000401270, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 7"),
+    
+    "Battle Tower Tier 8 : Win 1 match": LocData(2000401271, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 2 matchs": LocData(2000401272, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 3 matchs": LocData(2000401273, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 4 matchs": LocData(2000401274, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 5 matchs": LocData(2000401275, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 6 matchs": LocData(2000401276, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 7 matchs": LocData(2000401277, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 8 matchs": LocData(2000401278, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 9 matchs": LocData(2000401279, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    "Battle Tower Tier 8 : Win 10 matchs": LocData(2000401280, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 8"),
+    
+    "Battle Tower Tier 9 : Win 1 match": LocData(2000401281, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 2 matchs": LocData(2000401282, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 3 matchs": LocData(2000401283, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 4 matchs": LocData(2000401284, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 5 matchs": LocData(2000401285, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 6 matchs": LocData(2000401286, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 7 matchs": LocData(2000401287, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 8 matchs": LocData(2000401288, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 9 matchs": LocData(2000401289, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    "Battle Tower Tier 9 : Win 10 matchs": LocData(2000401290, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 9"),
+    
+    "Battle Tower Tier 10 : Win 1 match": LocData(2000401291, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 2 matchs": LocData(2000401292, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 3 matchs": LocData(2000401293, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 4 matchs": LocData(2000401294, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 5 matchs": LocData(2000401295, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 6 matchs": LocData(2000401296, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 7 matchs": LocData(2000401297, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 8 matchs": LocData(2000401298, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 9 matchs": LocData(2000401299, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
+    "Battle Tower Tier 10 : Win 10 matchs": LocData(2000401300, CheckCategory.BATTLE_TOWER + CheckCategory.TRAINERSANITY, "Battle Tower Floor 10"),
 }
 
 
@@ -494,9 +672,9 @@ achievements_locations = {
     "Beat Karen": LocData(2000502022, CheckCategory.JOHTO + CheckCategory.ACHIEVEMENT, "Region Cup Johto", "Region Cup Unlock : Johto"),
     "Beat Lance": LocData(2000502023, CheckCategory.JOHTO + CheckCategory.ACHIEVEMENT, "Region Cup Johto", "Region Cup Unlock : Johto"),
 
-    "Beat Giovanni": LocData(2000502024, CheckCategory.KANTO + CheckCategory.JOHTO + CheckCategory.ACHIEVEMENT, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Beat Red": LocData(2000502025, CheckCategory.KANTO + CheckCategory.JOHTO + CheckCategory.ACHIEVEMENT, "Indigo League", "World Cup Unlock : Indigo League"),
-    "Beat Silver": LocData(2000502026, CheckCategory.KANTO + CheckCategory.JOHTO + CheckCategory.ACHIEVEMENT, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Beat Giovanni": LocData(2000502024, CheckCategory.INDIGO_LEAGUE + CheckCategory.ACHIEVEMENT, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Beat Red": LocData(2000502025, CheckCategory.INDIGO_LEAGUE + CheckCategory.ACHIEVEMENT, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Beat Silver": LocData(2000502026, CheckCategory.INDIGO_LEAGUE + CheckCategory.ACHIEVEMENT, "Indigo League", "World Cup Unlock : Indigo League"),
 }
 
 
@@ -530,7 +708,7 @@ event_locs = {
 
     
     # Indigo League World Cup
-    "Indigo League Trophy": LocData(2000601016, CheckCategory.KANTO + CheckCategory.JOHTO, "Indigo League", "World Cup Unlock : Indigo League"),
+    "Indigo League Trophy": LocData(2000601016, CheckCategory.INDIGO_LEAGUE, "Indigo League", "World Cup Unlock : Indigo League"),
 
     
 
@@ -556,6 +734,19 @@ event_locs = {
     
     # Kanto Region Cup
     "Region Cup Kanto Trophy": LocData(2000601029, CheckCategory.KANTO, "Region Cup Kanto", "Region Cup Unlock : Kanto"),
+
+    
+    # Battle Tower
+    "Battle Tower Floor 1 Trophy": LocData(2000601031, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 1", ""),
+    "Battle Tower Floor 2 Trophy": LocData(2000601032, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 2", ""),
+    "Battle Tower Floor 3 Trophy": LocData(2000601033, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 3", ""),
+    "Battle Tower Floor 4 Trophy": LocData(2000601034, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 4", ""),
+    "Battle Tower Floor 5 Trophy": LocData(2000601035, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 5", ""),
+    "Battle Tower Floor 6 Trophy": LocData(2000601036, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 6", ""),
+    "Battle Tower Floor 7 Trophy": LocData(2000601037, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 7", ""),
+    "Battle Tower Floor 8 Trophy": LocData(2000601038, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 8", ""),
+    "Battle Tower Floor 9 Trophy": LocData(2000601039, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 9", ""),
+    "Battle Tower Floor 10 Trophy": LocData(2000601040, CheckCategory.BATTLE_TOWER, "Battle Tower Floor 10", ""),
     
 }
 

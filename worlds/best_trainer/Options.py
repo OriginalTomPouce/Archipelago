@@ -3,7 +3,7 @@ from typing import List, TYPE_CHECKING, Dict, Any
 from schema import Schema, Optional
 from dataclasses import dataclass
 from worlds.AutoWorld import PerGameCommonOptions
-from Options import Range, Toggle, Choice, OptionDict, DefaultOnToggle, OptionGroup, StartInventoryPool
+from Options import Range, Toggle, Choice, OptionSet, OptionDict, DefaultOnToggle, OptionGroup, StartInventoryPool
 
 if TYPE_CHECKING:
     from . import BestTrainerWorld
@@ -22,34 +22,89 @@ def adjust_options(world: "BestTrainerWorld"):
     if world.options.DraftChangeAvailable.value > 20:
         world.options.DraftChangeAvailable.value = 20
         
-    if world.options.RegionsAvailables.value != 0:
-        world.options.Goal.value = 2
+
+    if not any(region in [RegionsAvailables.JOHTO, RegionsAvailables.KANTO, RegionsAvailables.BATTLE_TOWER] for region in world.options.RegionsAvailables.value):
+        world.options.RegionsAvailables.value = [world.options.RegionsAvailables.BATTLE_TOWER]
+
+        
+    if not any(region in [RegionsAvailables.JOHTO, RegionsAvailables.KANTO] for region in world.options.RegionsAvailables.value):
+        world.options.AddAchievements.value = 0
+
+    if world.options.IncludeIndigoLeague.value == 1 and world.options.Goal.value == 3:
+        world.options.Goal.value = 1
+
+class EnhancedOptionSet(OptionSet):
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        if cls.valid_keys:
+            keys = list(cls.valid_keys)
+            for meta in ("_All", "_Random"):
+                if meta not in keys:
+                    keys.append(meta)
+            cls.valid_keys = keys
+
+    def __init__(self, value):
+        if isinstance(value, list):
+            value = [x.title() if x.title() in ('_All', '_Random') else x for x in value]
+
+            if "_All" in value:
+                value = [k for k in self.valid_keys if not k.startswith("_")]
+
+            if "_Random" in value:
+                value = [v for v in value if v != "_Random"]
+                value += [k for k in sorted(self.valid_keys) if not k.startswith("_") and random.getrandbits(1)]
+
+        super().__init__(set(value))
 
 class Goal(Choice):
     """Goal required to beat the game.
-    World Cup: Win a world cup tournament
+    One Region: Complete one region available on the game
+    
+    Every Region: Complete every regions available
 
-    Region Cup: Win a region Cup
+    Indigo League : Complete the Indigo League (requires include_indigo_league to be enabled)
     """
     display_name = "Goal"
-    option_indigo_league = 1
-    option_region = 2
+    option_one_region = 1
+    option_every_regions = 2
+    option_indigo_league = 3
     default = 2
 
 
-
-class RegionsAvailables(Choice):
+class RegionsAvailables(EnhancedOptionSet):
     """Selected regions to be included in the game.
-    Both: All regions are included in the game
     Johto: Only Johto regions are included in the game
     Kanto: Only Kanto regions are included in the game
+    Battle Tower: Battle Tower is included in the game
+    _Random : Randomly select regions to be included in the game
+    _All : All regions are included in the game
+    If empty, Battle Tower will be the only region available.
     """
     display_name = "Regions available"
-    option_both = 0
-    option_johto = 1
-    option_kanto = 2
-    default = 0
+    JOHTO = "Johto"
+    KANTO = "Kanto"
+    BATTLE_TOWER = "Battle Tower"
+    
+    default = [BATTLE_TOWER]
+    valid_keys = [JOHTO, KANTO, BATTLE_TOWER]
 
+
+class IncludeIndigoLeague(Toggle):
+    """If enabled, Indigo League will be included to the game.
+    Indigo League is a tournament that requires to win 15 battles (in a row) to be completed.
+    It can be unlocked by completing a region.
+    """
+    display_name = "Include Indigo League"
+
+
+class BattleTowerTrainersPerFloor(Range):
+    """How many trainers are on each floor of the Battle Tower."""
+    display_name = "Battle Tower Trainers Per Floor"
+    range_start = 1
+    range_end = 10
+    default = 5
+    
 
 
 class TrainerRoundSanity(Toggle):
@@ -135,22 +190,24 @@ class MaturityMultiplier(Range):
 class BestTrainerOptions(PerGameCommonOptions):
     start_inventory_from_pool: StartInventoryPool
 
-    Goal:                       Goal
-    RegionsAvailables:          RegionsAvailables
-    TrainerRoundSanity:         TrainerRoundSanity
-    AddAchievements:            AddAchievements
-    DraftChangeAvailable:       DraftChangeAvailable
-    DraftTypes:                 DraftTypes
-    NumberOfStartingTypes:      NumberOfStartingTypes
-    AddExtraDraftTypesItems:    AddExtraDraftTypesItems
-    LockDraftPower:             LockDraftPower
-    AIModifier:                 AIModifier
-    MaturityMultiplier:         MaturityMultiplier
-    BattlePokemonSelected:      BattlePokemonSelected
+    Goal:                           Goal
+    RegionsAvailables:              RegionsAvailables
+    IncludeIndigoLeague:            IncludeIndigoLeague
+    BattleTowerTrainersPerFloor:    BattleTowerTrainersPerFloor
+    TrainerRoundSanity:             TrainerRoundSanity
+    AddAchievements:                AddAchievements
+    DraftChangeAvailable:           DraftChangeAvailable
+    DraftTypes:                     DraftTypes
+    NumberOfStartingTypes:          NumberOfStartingTypes
+    AddExtraDraftTypesItems:        AddExtraDraftTypesItems
+    LockDraftPower:                 LockDraftPower
+    AIModifier:                     AIModifier
+    MaturityMultiplier:             MaturityMultiplier
+    BattlePokemonSelected:          BattlePokemonSelected
 
 
 best_trainer_option_groups: Dict[str, List[Any]] = {
-    "General Options": [Goal, RegionsAvailables, DraftTypes, LockDraftPower, NumberOfStartingTypes],
+    "General Options": [Goal, RegionsAvailables, IncludeIndigoLeague, BattleTowerTrainersPerFloor, DraftTypes, LockDraftPower, NumberOfStartingTypes],
 
     "Checks Options": [TrainerRoundSanity, AddAchievements],
 
@@ -163,6 +220,7 @@ best_trainer_option_groups: Dict[str, List[Any]] = {
 slot_data_options: List[str] = [
     "Goal",
     "RegionsAvailables",
+    "BattleTowerTrainersPerFloor",
     "TrainerRoundSanity",
     "AddAchievements",
     "DraftTypes",

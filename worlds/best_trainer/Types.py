@@ -16,14 +16,20 @@ class CheckCategory(IntEnum):
     KANTO = 1
     JOHTO = 2
     TRAINERSANITY = 4
-    ACHIEVEMENT = 8
+    BATTLE_TOWER = 8
+    INDIGO_LEAGUE = 16
+    WORLD = 32
+    EXTRA = 64
+    ACHIEVEMENT = 128
     
 
 class ItemCategory(IntEnum):
     BASE = 0
     KANTO = 1
     JOHTO = 2
-    DRAFT = 4
+    BATTLE_TOWER = 4
+    INDIGO_LEAGUE = 8
+    DRAFT = 16
 
 class CupLevel(IntEnum):
     MISC = 0
@@ -33,6 +39,17 @@ class CupLevel(IntEnum):
     SUBREGION = 4
     REGION = 5
     WORLD = 6
+    TOWER_1 = 11
+    TOWER_2 = 12
+    TOWER_3 = 13
+    TOWER_4 = 14
+    TOWER_5 = 15
+    TOWER_6 = 16
+    TOWER_7 = 17
+    TOWER_8 = 18
+    TOWER_9 = 19
+    TOWER_10 = 20
+
 
     
 class RegionData(NamedTuple):

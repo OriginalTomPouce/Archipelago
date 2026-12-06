@@ -2,7 +2,7 @@ from mimetypes import common_types
 from BaseClasses import Item, ItemClassification
 from .Types import ItemData, BestTrainerItem, ItemCategory
 from .Locations import get_total_locations
-from .Options import RegionsAvailables, AddExtraDraftTypesItems, DraftChangeAvailable
+from .Options import RegionsAvailables, AddExtraDraftTypesItems, DraftChangeAvailable, RegionsAvailables
 from typing import List, Dict, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -87,13 +87,19 @@ def create_itempool(world: "BestTrainerWorld") -> List[Item]:
         item_cat: ItemCategory = item_table.get(name).category
         number_to_push: int = 1
         
+        if name == "Battle Tower Floor Unlock":
+            number_to_push = 9
 
         if item_type is ItemClassification.filler or item_type is ItemClassification.trap:
             continue
 
-        if item_cat & ItemCategory.KANTO and world.options.RegionsAvailables.value == 1:
+        if item_cat & ItemCategory.KANTO and not RegionsAvailables.KANTO in world.options.RegionsAvailables:
             continue
-        if item_cat & ItemCategory.JOHTO and world.options.RegionsAvailables.value == 2:
+        if item_cat & ItemCategory.JOHTO and not RegionsAvailables.JOHTO in world.options.RegionsAvailables:
+            continue
+        if item_cat & ItemCategory.BATTLE_TOWER and not RegionsAvailables.BATTLE_TOWER in world.options.RegionsAvailables:
+            continue
+        if item_cat & ItemCategory.INDIGO_LEAGUE and world.options.IncludeIndigoLeague.value == 0:
             continue
         if item_group == "Draft Type" and (world.options.DraftTypes.value == 0 or name in world.starting_types):
             continue
@@ -150,7 +156,7 @@ def create_junk_items(world: "BestTrainerWorld", count: int) -> List[Item]:
 
     for name in item_table.keys():
         ic = item_table[name].classification
-        if ic == ItemClassification.filler:
+        if ic == ItemClassification.filler or ic == ItemClassification.useful:
 
             junk_list[name] = junk_weights.get(name)
 
@@ -206,7 +212,7 @@ best_trainer_items = {
     "Subregion Cup Unlock : North Johto": ItemData(2000300113, ItemClassification.progression, "Cup", ItemCategory.JOHTO),
     "Region Cup Unlock : Johto": ItemData(2000300114, ItemClassification.progression, "Cup", ItemCategory.JOHTO),
     
-    "World Cup Unlock : Indigo League": ItemData(2000300115, ItemClassification.progression, "Cup", ItemCategory.JOHTO + ItemCategory.KANTO),
+    "World Cup Unlock : Indigo League": ItemData(2000300115, ItemClassification.progression, "Cup", ItemCategory.INDIGO_LEAGUE),
 
     
     "Local Cup Unlock : Pallet Town": ItemData(2000300201, ItemClassification.progression, "Cup", ItemCategory.KANTO),
@@ -227,16 +233,52 @@ best_trainer_items = {
     "Subregion Cup Unlock : East Kanto": ItemData(2000300212, ItemClassification.progression, "Cup", ItemCategory.KANTO),
     "Region Cup Unlock : Kanto": ItemData(2000300213, ItemClassification.progression, "Cup", ItemCategory.KANTO),
 
+    "Battle Tower Floor Unlock": ItemData(2000300214, ItemClassification.progression, "Cup", ItemCategory.BATTLE_TOWER),
+
 
     # Progression
     "Draft Point": ItemData(2000300301, ItemClassification.useful, "Upgrade"),
 
+    # Inventory items
+    "Rare Stone": ItemData(2000300302, ItemClassification.useful, "Inventory"),
+    "HP Up": ItemData(2000300303, ItemClassification.filler, "Inventory"),
+    "Protein": ItemData(2000300304, ItemClassification.filler, "Inventory"),
+    "Iron": ItemData(2000300305, ItemClassification.filler, "Inventory"),
+    "Carbon": ItemData(2000300306, ItemClassification.filler, "Inventory"),
+    "Calcium": ItemData(2000300307, ItemClassification.filler, "Inventory"),
+    "Zinc": ItemData(2000300308, ItemClassification.filler, "Inventory"),
+    "Normal TM": ItemData(2000300309, ItemClassification.filler, "Inventory"),
+    "Grass TM": ItemData(2000300310, ItemClassification.filler, "Inventory"),
+    "Fire TM": ItemData(2000300311, ItemClassification.filler, "Inventory"),
+    "Water TM": ItemData(2000300312, ItemClassification.filler, "Inventory"),
+    "Electric TM": ItemData(2000300313, ItemClassification.filler, "Inventory"),
+    "Bug TM": ItemData(2000300314, ItemClassification.filler, "Inventory"),
+    "Water TM": ItemData(2000300315, ItemClassification.filler, "Inventory"),
+    "Electric TM": ItemData(2000300316, ItemClassification.filler, "Inventory"),
+    "Bug TM": ItemData(2000300317, ItemClassification.filler, "Inventory"),
+    "Flying TM": ItemData(2000300318, ItemClassification.filler, "Inventory"),
+    "Ground TM": ItemData(2000300319, ItemClassification.filler, "Inventory"),
+    "Rock TM": ItemData(2000300320, ItemClassification.filler, "Inventory"),
+    "Ground TM": ItemData(2000300321, ItemClassification.filler, "Inventory"),
+    "Fighting TM": ItemData(2000300322, ItemClassification.filler, "Inventory"),
+    "Psychic TM": ItemData(2000300323, ItemClassification.filler, "Inventory"),
+    "Poison TM": ItemData(2000300324, ItemClassification.filler, "Inventory"),
+    "Ghost TM": ItemData(2000300325, ItemClassification.filler, "Inventory"),
+    "Ice TM": ItemData(2000300326, ItemClassification.filler, "Inventory"),
+    "Dragon TM": ItemData(2000300327, ItemClassification.filler, "Inventory"),
+    "Steel TM": ItemData(2000300328, ItemClassification.filler, "Inventory"),
+    "Dark TM": ItemData(2000300329, ItemClassification.filler, "Inventory"),
+    "Fairy TM": ItemData(2000300330, ItemClassification.filler, "Inventory"),
+    "Random TM": ItemData(2000300331, ItemClassification.filler, "Inventory"),
+    "Vitamins": ItemData(2000300332, ItemClassification.filler, "Inventory"),
+
+
     # Garbage items
-    "a single Pokeball": ItemData(2000300311, ItemClassification.filler, "Junk"),
-    "used Potion": ItemData(2000300312, ItemClassification.filler, "Junk"),
-    "Nugget (chicken nugget)": ItemData(2000300313, ItemClassification.filler, "Junk"),
-    "Plastic Badge": ItemData(2000300314, ItemClassification.filler, "Junk"),
-    "Fan Letter": ItemData(2000300315, ItemClassification.filler, "Junk"),  
+    "a single Pokeball": ItemData(2000300333, ItemClassification.filler, "Junk"),
+    "used Potion": ItemData(2000300334, ItemClassification.filler, "Junk"),
+    "Nugget (chicken nugget)": ItemData(2000300335, ItemClassification.filler, "Junk"),
+    "Plastic Badge": ItemData(2000300336, ItemClassification.filler, "Junk"),
+    "Fan Letter": ItemData(2000300337, ItemClassification.filler, "Junk"),  
 }
 
 draft_groups = {
@@ -256,11 +298,39 @@ item_frequencies = {
 }
 
 junk_weights = {
-    "a single Pokeball": 10,
-    "used Potion": 10,
-    "Nugget (chicken nugget)": 10,
-    "Plastic Badge": 10,
-    "Fan Letter": 10,
+    "Draft Point": 5,
+    "Rare Stone": 5,
+    "HP Up": 1,
+    "Protein": 1,
+    "Iron": 1,
+    "Carbon": 1,
+    "Calcium": 1,
+    "Zinc": 1,
+    "Normal TM": 1,
+    "Grass TM": 1,
+    "Fire TM": 1,
+    "Water TM": 1,
+    "Electric TM": 1,
+    "Bug TM": 1,
+    "Flying TM": 1,
+    "Ground TM": 1,
+    "Rock TM": 1,
+    "Fighting TM": 1,
+    "Psychic TM": 1,
+    "Poison TM": 1,
+    "Ghost TM": 1,
+    "Ice TM": 1,
+    "Dragon TM": 1,
+    "Steel TM": 1,
+    "Dark TM": 1,
+    "Fairy TM": 1,
+    "Random TM": 1,
+    "Vitamins": 1,
+    "a single Pokeball": 1,
+    "used Potion": 1,
+    "Nugget (chicken nugget)": 1,
+    "Plastic Badge": 1,
+    "Fan Letter": 1,
 }
 
 item_table = {

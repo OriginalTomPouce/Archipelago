@@ -20,6 +20,7 @@ class BestTrainerWorld(World):
     location_name_to_id = {name: data.id for name, data in location_table.items()}
     options_dataclass = BestTrainerOptions
     options: BestTrainerOptions
+    trophies_cond: List[str] = []
 
     def __init__(self, multiworld: "MultiWorld", player: int):
         super().__init__(multiworld, player)
@@ -32,22 +33,17 @@ class BestTrainerWorld(World):
         self.starting_types: List[str] = []
 
         # Starting cup
-        if self.options.RegionsAvailables.value == 1 or self.options.RegionsAvailables.value == 0:
+        if RegionsAvailables.JOHTO in self.options.RegionsAvailables:
             self.multiworld.push_precollected(self.create_item("Local Cup Unlock : New Bark Town"))
-        if self.options.RegionsAvailables.value == 2 or self.options.RegionsAvailables.value == 0:
+        if RegionsAvailables.KANTO in self.options.RegionsAvailables:
             self.multiworld.push_precollected(self.create_item("Local Cup Unlock : Pallet Town"))
+        if RegionsAvailables.BATTLE_TOWER in self.options.RegionsAvailables:
+            self.multiworld.push_precollected(self.create_item("Battle Tower Floor Unlock"))
             
         self.starting_types = generate_starting_draft_types(self)
 
         for type_name in self.starting_types:
             self.multiworld.push_precollected(self.create_item(type_name))
-
-        #self.multiworld.push_precollected(self.create_item("Draft : Normal Type"))
-        #self.multiworld.push_precollected(self.create_item("Draft : Fire Type"))
-        #self.multiworld.push_precollected(self.create_item("Draft : Grass Type"))
-        #self.multiworld.push_precollected(self.create_item("Draft : Water Type"))
-        #self.multiworld.push_precollected(self.create_item("Draft : Flying Type"))
-        #self.multiworld.push_precollected(self.create_item("Draft : Bug Type"))
 
 
     def create_regions(self):
@@ -79,6 +75,7 @@ class BestTrainerWorld(World):
             
             "goal": self.options.Goal.value,
             "regions_availables": self.options.RegionsAvailables.value,
+            "battle_tower_trainers_per_floor": self.options.BattleTowerTrainersPerFloor.value,
             "draft_change_available": self.options.DraftChangeAvailable.value,
             "trainer_round_sanity": self.options.TrainerRoundSanity.value,
             "add_achievements": self.options.AddAchievements.value,

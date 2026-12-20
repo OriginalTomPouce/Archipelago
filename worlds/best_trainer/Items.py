@@ -29,10 +29,13 @@ def generate_starting_draft_types(world: "BestTrainerWorld") -> List[str]:
         item_group: str = item_table.get(name).group
         if item_group != "Draft Type":
             continue
-        if world.options.AddExtraDraftTypesItems:
+        if world.options.AddExtraDraftTypesItems == 2:
             if name in draft_groups.get("Common"):
                 number_to_push = 3
             if name in draft_groups.get("Rare"):
+                number_to_push = 2
+        if world.options.AddExtraDraftTypesItems == 1:
+            if name in draft_groups.get("Common"):
                 number_to_push = 2
 
         for _ in range(number_to_push):
@@ -244,7 +247,7 @@ best_trainer_items = {
     "HP Up": ItemData(2000300303, ItemClassification.filler, "Inventory"),
     "Protein": ItemData(2000300304, ItemClassification.filler, "Inventory"),
     "Iron": ItemData(2000300305, ItemClassification.filler, "Inventory"),
-    "Carbon": ItemData(2000300306, ItemClassification.filler, "Inventory"),
+    "Carbos": ItemData(2000300306, ItemClassification.filler, "Inventory"),
     "Calcium": ItemData(2000300307, ItemClassification.filler, "Inventory"),
     "Zinc": ItemData(2000300308, ItemClassification.filler, "Inventory"),
     "Normal TM": ItemData(2000300309, ItemClassification.filler, "Inventory"),
@@ -253,24 +256,20 @@ best_trainer_items = {
     "Water TM": ItemData(2000300312, ItemClassification.filler, "Inventory"),
     "Electric TM": ItemData(2000300313, ItemClassification.filler, "Inventory"),
     "Bug TM": ItemData(2000300314, ItemClassification.filler, "Inventory"),
-    "Water TM": ItemData(2000300315, ItemClassification.filler, "Inventory"),
-    "Electric TM": ItemData(2000300316, ItemClassification.filler, "Inventory"),
-    "Bug TM": ItemData(2000300317, ItemClassification.filler, "Inventory"),
-    "Flying TM": ItemData(2000300318, ItemClassification.filler, "Inventory"),
-    "Ground TM": ItemData(2000300319, ItemClassification.filler, "Inventory"),
-    "Rock TM": ItemData(2000300320, ItemClassification.filler, "Inventory"),
-    "Ground TM": ItemData(2000300321, ItemClassification.filler, "Inventory"),
-    "Fighting TM": ItemData(2000300322, ItemClassification.filler, "Inventory"),
-    "Psychic TM": ItemData(2000300323, ItemClassification.filler, "Inventory"),
-    "Poison TM": ItemData(2000300324, ItemClassification.filler, "Inventory"),
-    "Ghost TM": ItemData(2000300325, ItemClassification.filler, "Inventory"),
-    "Ice TM": ItemData(2000300326, ItemClassification.filler, "Inventory"),
-    "Dragon TM": ItemData(2000300327, ItemClassification.filler, "Inventory"),
-    "Steel TM": ItemData(2000300328, ItemClassification.filler, "Inventory"),
-    "Dark TM": ItemData(2000300329, ItemClassification.filler, "Inventory"),
-    "Fairy TM": ItemData(2000300330, ItemClassification.filler, "Inventory"),
-    "Random TM": ItemData(2000300331, ItemClassification.filler, "Inventory"),
-    "Vitamins": ItemData(2000300332, ItemClassification.filler, "Inventory"),
+    "Flying TM": ItemData(2000300315, ItemClassification.filler, "Inventory"),
+    "Ground TM": ItemData(2000300316, ItemClassification.filler, "Inventory"),
+    "Rock TM": ItemData(2000300317, ItemClassification.filler, "Inventory"),
+    "Fighting TM": ItemData(2000300318, ItemClassification.filler, "Inventory"),
+    "Psychic TM": ItemData(2000300319, ItemClassification.filler, "Inventory"),
+    "Poison TM": ItemData(2000300320, ItemClassification.filler, "Inventory"),
+    "Ghost TM": ItemData(2000300321, ItemClassification.filler, "Inventory"),
+    "Ice TM": ItemData(2000300322, ItemClassification.filler, "Inventory"),
+    "Dragon TM": ItemData(2000300323, ItemClassification.filler, "Inventory"),
+    "Steel TM": ItemData(2000300324, ItemClassification.filler, "Inventory"),
+    "Dark TM": ItemData(2000300325, ItemClassification.filler, "Inventory"),
+    "Fairy TM": ItemData(2000300326, ItemClassification.filler, "Inventory"),
+    "Random TM": ItemData(2000300327, ItemClassification.filler, "Inventory"),
+    "Vitamins": ItemData(2000300328, ItemClassification.filler, "Inventory"),
 
 
     # Garbage items
@@ -303,7 +302,7 @@ junk_weights = {
     "HP Up": 1,
     "Protein": 1,
     "Iron": 1,
-    "Carbon": 1,
+    "Carbos": 1,
     "Calcium": 1,
     "Zinc": 1,
     "Normal TM": 1,

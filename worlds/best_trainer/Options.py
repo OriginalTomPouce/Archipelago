@@ -141,12 +141,19 @@ class NumberOfStartingTypes(Range):
     range_end = 18
     default = 5
 
-class AddExtraDraftTypesItems(Toggle):
+class AddExtraDraftTypesItems(Choice):
     """If enabled, add extra common draft types items, depending of the locked type.
+    If only Common is selected : 
+    The following types will have 1 more copies of the unlock item : Normal, Fire, Water, Electric, Bug, Flying
+    If Common and Uncommon is selected : 
     The following types will have 2 more copies of the unlock item : Normal, Fire, Water, Electric, Bug, Flying
     The following types will have 1 more copies of the unlock item : Electric, Fighting, Ground, Rock, Poison, Psychic
     """
     display_name = "Add Extra Draft Types Items"
+    option_none = 0
+    option_only_common = 1
+    option_common_and_uncommon = 2
+    default = 1
 
 class LockDraftPower(Toggle):
     """If enabled, lock the power of the Pokemon you can draft."""
